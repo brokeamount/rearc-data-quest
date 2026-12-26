@@ -1,0 +1,31 @@
+# Declarative Automation Bundle: one schema, one Volume, one job and one pipeline per target.
+# Set the workspace with DATABRICKS_HOST or a CLI profile, so no URL is committed.
+bundle:
+  name: productivity_quest
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Existing Unity Catalog catalog
+    default: workspace
+  schema:
+    description: Schema for the Volume, control tables and pipeline tables
+    default: productivity
+  bls_contact:
+    description: User-Agent for BLS, which requires a name and email
+    default: "Mohamed Sharif (mohamed.o.sharif@gmail.com)"
+
+targets:
+  dev:
+    default: true
+    mode: development # prefixes names with dev_<user> and pauses schedules
+
+  prod:
+    mode: production
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+    # With a paid workspace, run prod as a service principal rather than a person:
+    # run_as:
+    #   service_principal_name: <application id>

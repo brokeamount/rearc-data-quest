@@ -1,0 +1,19 @@
+resources:
+  pipelines:
+    medallion:
+      name: productivity-medallion-${bundle.target}
+      catalog: ${var.catalog}
+      schema: ${resources.schemas.quest.name}
+      serverless: true
+      root_path: ../src
+      libraries:
+        - file:
+            path: ../src/pipeline/bronze.py
+        - file:
+            path: ../src/pipeline/silver.py
+        - file:
+            path: ../src/pipeline/gold_sql.sql
+      configuration:
+        raw_volume_path: /Volumes/${var.catalog}/${resources.schemas.quest.name}/${resources.volumes.raw.name}
+        source_dir: ${workspace.file_path}/src
+        config_dir: ${workspace.file_path}/config

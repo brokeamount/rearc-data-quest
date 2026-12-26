@@ -1,0 +1,13 @@
+resources:
+  schemas:
+    quest:
+      catalog_name: ${var.catalog}
+      name: ${var.schema}
+      comment: BLS productivity and US population
+
+  volumes:
+    raw:
+      catalog_name: ${var.catalog}
+      schema_name: ${resources.schemas.quest.name}
+      name: raw
+      comment: Raw source files, one immutable copy per version, plus ingestion state

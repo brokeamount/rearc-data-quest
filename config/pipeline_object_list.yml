@@ -1,0 +1,287 @@
+# Every Bronze, Silver and Gold table. src/pipeline/bronze.py and silver.py generate their
+# tables from these rows. Gold logic is SQL (src/pipeline/gold_sql.sql); its rows here
+# record lineage, keys and rules, and a test keeps the two in step.
+#
+# quality_rules: warn = count and keep, drop = discard the row, fail = stop the update.
+objects:
+  # ---- Bronze: raw rows, everything a string ----
+  - object_name: bronze_bls_raw
+    layer: bronze
+    source_ref: bls_pr
+    target_table: bronze_bls_raw
+    primary_keys: [series_id, year, period]
+    quality_rules:
+      warn:
+        has_series_id: "series_id IS NOT NULL"
+        has_year: "year IS NOT NULL"
+        has_period: "period IS NOT NULL"
+        matches_expected_schema: "_rescued_data IS NULL"
+    options: {format: tsv, file_pattern: "pr.data.*"}
+    active_flag: true
+
+  - object_name: bronze_bls_metadata_series
+    layer: bronze
+    source_ref: bls_pr
+    target_table: bronze_bls_metadata_series
+    primary_keys: [series_id]
+    quality_rules:
+      warn:
+        has_series_id: "series_id IS NOT NULL"
+        matches_expected_schema: "_rescued_data IS NULL"
+    options: {format: tsv, file_pattern: "pr.series"}
+    active_flag: true
+
+  - object_name: bronze_bls_metadata_sector
+    layer: bronze
+    source_ref: bls_pr
+    target_table: bronze_bls_metadata_sector
+    primary_keys: [sector_code]
+    quality_rules:
+      warn:
+        has_sector_code: "sector_code IS NOT NULL"
+        matches_expected_schema: "_rescued_data IS NULL"
+    options: {format: tsv, file_pattern: "pr.sector"}
+    active_flag: true
+
+  - object_name: bronze_bls_metadata_class
+    layer: bronze
+    source_ref: bls_pr
+    target_table: bronze_bls_metadata_class
+    primary_keys: [class_code]
+    quality_rules:
+      warn:
+        has_class_code: "class_code IS NOT NULL"
+        matches_expected_schema: "_rescued_data IS NULL"
+    options: {format: tsv, file_pattern: "pr.class"}
+    active_flag: true
+
+  - object_name: bronze_bls_metadata_measure
+    layer: bronze
+    source_ref: bls_pr
+    target_table: bronze_bls_metadata_measure
+    primary_keys: [measure_code]
+    quality_rules:
+      warn:
+        has_measure_code: "measure_code IS NOT NULL"
+        matches_expected_schema: "_rescued_data IS NULL"
+    options: {format: tsv, file_pattern: "pr.measure"}
+    active_flag: true
+
+  - object_name: bronze_bls_metadata_duration
+    layer: bronze
+    source_ref: bls_pr
+    target_table: bronze_bls_metadata_duration
+    primary_keys: [duration_code]
+    quality_rules:
+      warn:
+        has_duration_code: "duration_code IS NOT NULL"
+        matches_expected_schema: "_rescued_data IS NULL"
+    options: {format: tsv, file_pattern: "pr.duration"}
+    active_flag: true
+
+  - object_name: bronze_bls_metadata_seasonal
+    layer: bronze
+    source_ref: bls_pr
+    target_table: bronze_bls_metadata_seasonal
+    primary_keys: [seasonal_code]
+    quality_rules:
+      warn:
+        has_seasonal_code: "seasonal_code IS NOT NULL"
+        matches_expected_schema: "_rescued_data IS NULL"
+    options: {format: tsv, file_pattern: "pr.seasonal"}
+    active_flag: true
+
+  - object_name: bronze_population_raw
+    layer: bronze
+    source_ref: us_population
+    target_table: bronze_population_raw
+    primary_keys: []
+    quality_rules:
+      warn:
+        has_document: "value IS NOT NULL AND value <> ''"
+    options: {format: text, file_pattern: "population.json"}
+    active_flag: true
+
+  # ---- Silver: current snapshot, trimmed, typed, one row per primary key ----
+  - object_name: silver_bls_productivity
+    layer: silver
+    source_ref: bronze_bls_raw
+    target_table: silver_bls_productivity
+    primary_keys: [series_id, year, period]
+    quality_rules:
+      drop:
+        has_series_id: "series_id IS NOT NULL"
+        has_year: "year IS NOT NULL AND year BETWEEN 1900 AND 2100"
+        known_period: "period IS NOT NULL AND period RLIKE '^Q0[1-5]$'"
+        numeric_value: "value IS NOT NULL"
+      warn:
+        duplicates_agree: "_duplicates_agree"
+    options:
+      columns:
+        - {name: series_id, type: string}
+        - {name: year, type: int}
+        - {name: period, type: string}
+        - {name: value, type: "decimal(18,3)"}
+        - {name: footnote_codes, type: string}
+    active_flag: true
+
+  - object_name: silver_bls_series
+    layer: silver
+    source_ref: bronze_bls_metadata_series
+    target_table: silver_bls_series
+    primary_keys: [series_id]
+    quality_rules:
+      drop:
+        has_series_id: "series_id IS NOT NULL"
+        has_codes: "sector_code IS NOT NULL AND class_code IS NOT NULL AND measure_code IS NOT NULL AND duration_code IS NOT NULL AND seasonal_code IS NOT NULL"
+      warn:
+        duplicates_agree: "_duplicates_agree"
+    options:
+      columns:
+        - {name: series_id, type: string}
+        - {name: series_title, type: string}
+        - {name: sector_code, type: string}
+        - {name: class_code, type: string}
+        - {name: measure_code, type: string}
+        - {name: duration_code, type: string}
+        - {name: seasonal_code, type: string, source: seasonal}
+        - {name: base_year, type: string}
+        - {name: begin_year, type: int}
+        - {name: begin_period, type: string}
+        - {name: end_year, type: int}
+        - {name: end_period, type: string}
+    active_flag: true
+
+  - object_name: silver_bls_sector
+    layer: silver
+    source_ref: bronze_bls_metadata_sector
+    target_table: silver_bls_sector
+    primary_keys: [sector_code]
+    quality_rules:
+      drop:
+        has_code: "sector_code IS NOT NULL"
+        has_label: "sector_name IS NOT NULL"
+      warn:
+        duplicates_agree: "_duplicates_agree"
+    options:
+      columns:
+        - {name: sector_code, type: string}
+        - {name: sector_name, type: string}
+    active_flag: true
+
+  - object_name: silver_bls_class
+    layer: silver
+    source_ref: bronze_bls_metadata_class
+    target_table: silver_bls_class
+    primary_keys: [class_code]
+    quality_rules:
+      drop:
+        has_code: "class_code IS NOT NULL"
+        has_label: "class_text IS NOT NULL"
+      warn:
+        duplicates_agree: "_duplicates_agree"
+    options:
+      columns:
+        - {name: class_code, type: string}
+        - {name: class_text, type: string}
+    active_flag: true
+
+  - object_name: silver_bls_measure
+    layer: silver
+    source_ref: bronze_bls_metadata_measure
+    target_table: silver_bls_measure
+    primary_keys: [measure_code]
+    quality_rules:
+      drop:
+        has_code: "measure_code IS NOT NULL"
+        has_label: "measure_text IS NOT NULL"
+      warn:
+        duplicates_agree: "_duplicates_agree"
+    options:
+      columns:
+        - {name: measure_code, type: string}
+        - {name: measure_text, type: string}
+    active_flag: true
+
+  - object_name: silver_bls_duration
+    layer: silver
+    source_ref: bronze_bls_metadata_duration
+    target_table: silver_bls_duration
+    primary_keys: [duration_code]
+    quality_rules:
+      drop:
+        has_code: "duration_code IS NOT NULL"
+        has_label: "duration_text IS NOT NULL"
+      warn:
+        duplicates_agree: "_duplicates_agree"
+    options:
+      columns:
+        - {name: duration_code, type: string}
+        - {name: duration_text, type: string}
+    active_flag: true
+
+  - object_name: silver_bls_seasonal
+    layer: silver
+    source_ref: bronze_bls_metadata_seasonal
+    target_table: silver_bls_seasonal
+    primary_keys: [seasonal_code]
+    quality_rules:
+      drop:
+        has_code: "seasonal_code IS NOT NULL"
+        has_label: "seasonal_text IS NOT NULL"
+      warn:
+        duplicates_agree: "_duplicates_agree"
+    options:
+      columns:
+        - {name: seasonal_code, type: string}
+        - {name: seasonal_text, type: string}
+    active_flag: true
+
+  - object_name: silver_population
+    layer: silver
+    source_ref: bronze_population_raw
+    target_table: silver_population
+    primary_keys: [year]
+    quality_rules:
+      fail:
+        has_year: "year IS NOT NULL"
+        positive_population: "population IS NOT NULL AND population > 0"
+      warn:
+        duplicates_agree: "_duplicates_agree"
+    options:
+      records_field: data
+      columns:
+        - {name: year, type: int, source: Year}
+        - {name: population, type: bigint, source: Population}
+    active_flag: true
+
+  # ---- Gold: one table per business question ----
+  - object_name: gold_population_stats
+    layer: gold
+    source_ref: "silver_population"
+    target_table: gold_population_stats
+    primary_keys: [first_year, last_year]
+    quality_rules:
+      warn:
+        all_six_years_present: "year_count = 6"
+    active_flag: true
+
+  - object_name: gold_best_year_by_series
+    layer: gold
+    source_ref: "silver_bls_productivity, silver_bls_series, silver_bls_sector, silver_bls_class, silver_bls_measure, silver_bls_duration, silver_bls_seasonal"
+    target_table: gold_best_year_by_series
+    primary_keys: [series_id]
+    quality_rules:
+      warn:
+        has_readable_label: "description IS NOT NULL AND measure IS NOT NULL AND sector IS NOT NULL"
+    active_flag: true
+
+  - object_name: gold_series_population
+    layer: gold
+    source_ref: "silver_bls_productivity, silver_population"
+    target_table: gold_series_population
+    primary_keys: [series_id, year, period]
+    quality_rules:
+      warn:
+        has_value: "value IS NOT NULL"
+    active_flag: true

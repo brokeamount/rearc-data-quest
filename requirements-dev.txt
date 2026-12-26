@@ -1,0 +1,5 @@
+pyspark==4.1.1
+pytest>=8
+PyYAML>=6
+ruff>=0.6
+databricks-sdk>=0.40

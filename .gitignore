@@ -1,0 +1,14 @@
+# data is pulled from the sources, never committed
+local_volume/
+*.parquet
+spark-warehouse/
+metastore_db/
+derby.log
+# caches and test artifacts
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.venv/
+# Databricks
+.databricks/
