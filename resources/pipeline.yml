@@ -3,7 +3,7 @@ resources:
     medallion:
       name: productivity-medallion-${bundle.target}
       catalog: ${var.catalog}
-      schema: ${resources.schemas.quest.name}
+      schema: ${var.schema}
       serverless: true
       root_path: ../src
       libraries:
@@ -14,6 +14,6 @@ resources:
         - file:
             path: ../src/pipeline/gold_sql.sql
       configuration:
-        raw_volume_path: /Volumes/${var.catalog}/${resources.schemas.quest.name}/${resources.volumes.raw.name}
+        raw_volume_path: /Volumes/${var.catalog}/${var.schema}/${resources.volumes.raw.name}
         source_dir: ${workspace.file_path}/src
         config_dir: ${workspace.file_path}/config

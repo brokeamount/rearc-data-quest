@@ -45,8 +45,17 @@ See [PROCESS.md](PROCESS.md) for design decisions, trade-offs and how AI was use
    databricks bundle deploy -t dev
    databricks bundle run ingest -t dev     # ingest, publish control tables, refresh pipeline
    ```
-   In `dev` the schema is prefixed with your user name (`dev_<you>_productivity`).
-4. Open `notebooks/answers.py` in the workspace, set the `schema` widget to that name, Run all.
+4. Open `notebooks/answers.py` in the workspace and Run all (the widgets default to
+   `workspace` and `rearc_data_quest`).
+
+The schema `workspace.rearc_data_quest` is created once, outside the bundle, because in
+development mode the bundle would prefix a schema it manages with `dev_<you>_`:
+
+```bash
+databricks schemas create rearc_data_quest workspace
+```
+
+The bundle creates the managed Volume `workspace.rearc_data_quest.raw_landing`.
 
 ### If the ingest task cannot reach the sources
 
@@ -58,7 +67,7 @@ the same Volume with the same state file, and the rest of the job runs in Databr
 ```bash
 pip install databricks-sdk PyYAML
 python src/ingest.py --store sdk \
-  --volume-path /Volumes/workspace/dev_<you>_productivity/raw \
+  --volume-path /Volumes/workspace/rearc_data_quest/raw_landing \
   --contact "Your Name (you@example.com)"
 databricks bundle run ingest -t dev --only publish_control_tables+
 ```
@@ -85,6 +94,9 @@ Auto Loader, then checks each answer three ways: Spark SQL, PySpark, and plain P
 | Q1 standard deviation | 4,158,441.04 (sample); 3,796,119.94 (population) |
 | Q2 | 283 series. 54 more publish annual averages only, so have no quarters to sum |
 | Q3 | 39 rows, 1988-2026; population present for 2013-2019 and 2021-2024 |
+
+The same results came back from the live run on Databricks Free Edition on 2026-12-25, in
+`workspace.rearc_data_quest`. See PROCESS.md.
 
 ## Deploy to prod and CI/CD
 

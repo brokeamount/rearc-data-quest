@@ -24,7 +24,7 @@ resources:
             python_file: ../src/ingest.py
             parameters:
               - --volume-path
-              - /Volumes/${var.catalog}/${resources.schemas.quest.name}/${resources.volumes.raw.name}
+              - /Volumes/${var.catalog}/${var.schema}/${resources.volumes.raw.name}
               - --config-dir
               - ${workspace.file_path}/config
               - --contact
@@ -38,11 +38,11 @@ resources:
             python_file: ../src/publish_control_tables.py
             parameters:
               - --volume-path
-              - /Volumes/${var.catalog}/${resources.schemas.quest.name}/${resources.volumes.raw.name}
+              - /Volumes/${var.catalog}/${var.schema}/${resources.volumes.raw.name}
               - --config-dir
               - ${workspace.file_path}/config
               - --schema
-              - ${var.catalog}.${resources.schemas.quest.name}
+              - ${var.catalog}.${var.schema}
 
         - task_key: refresh_pipeline
           depends_on:

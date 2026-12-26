@@ -1,13 +1,9 @@
 resources:
-  schemas:
-    quest:
-      catalog_name: ${var.catalog}
-      name: ${var.schema}
-      comment: BLS productivity and US population
-
+  # The schema workspace.rearc_data_quest is created outside the bundle: in development
+  # mode the bundle would prefix a schema it manages with dev_<user>_.
   volumes:
     raw:
       catalog_name: ${var.catalog}
-      schema_name: ${resources.schemas.quest.name}
-      name: raw
+      schema_name: ${var.schema}
+      name: raw_landing
       comment: Raw source files, one immutable copy per version, plus ingestion state

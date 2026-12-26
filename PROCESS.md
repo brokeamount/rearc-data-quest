@@ -105,6 +105,22 @@ two fields, and stray escape characters in generated SQL expressions.
 
 Local runs cannot check Auto Loader, Delta, or Free Edition's network rules.
 
+## Live run on Databricks Free Edition (2026-12-25)
+
+- Deployed with `databricks bundle deploy -t dev` to `https://dbc-15dc46cf-e9fd.cloud.databricks.com`.
+  The schema `workspace.rearc_data_quest` was created with the CLI first, because development
+  mode prefixes schemas the bundle manages (it would have become
+  `dev_mohamed_o_sharif_rearc_data_quest`). The bundle created the Volume `raw_landing`.
+- `databricks bundle run ingest -t dev` succeeded end to end on serverless compute. The ingest
+  task downloaded all 12 BLS files and the population API response directly from inside
+  Databricks into `/Volumes/workspace/rearc_data_quest/raw_landing/` (13 added), so no upload
+  from outside was needed. Free Edition did not block outbound access to either source.
+- The control tables were published, and the serverless pipeline update completed.
+- Checked with SQL on the Serverless Starter Warehouse: all 23 tables exist (9 Bronze,
+  8 Silver, 3 Gold, 3 control). Q1 mean 322,069,808, sample standard deviation 4,158,441.04,
+  population standard deviation 3,796,119.94. Q2 returned 283 series, all with BLS labels.
+  Q3 returned 39 rows for PRS30006032 Q01, 1988-2026.
+
 ## Retrospective: what was hardest
 
 - **BLS 403:** BLS rejects automated requests with no contact details. The fix is an honest

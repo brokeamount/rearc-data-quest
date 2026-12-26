@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 dbutils.widgets.text("catalog", "workspace")
-dbutils.widgets.text("schema", "productivity")
+dbutils.widgets.text("schema", "rearc_data_quest")
 spark.sql(f"USE `{dbutils.widgets.get('catalog')}`.`{dbutils.widgets.get('schema')}`")
 sys.path.insert(0, str(Path.cwd().parent / "src" / "pipeline"))
 

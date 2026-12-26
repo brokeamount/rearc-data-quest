@@ -12,7 +12,7 @@ variables:
     default: workspace
   schema:
     description: Schema for the Volume, control tables and pipeline tables
-    default: productivity
+    default: rearc_data_quest
   bls_contact:
     description: User-Agent for BLS, which requires a name and email
     default: "Mohamed Sharif (mohamed.o.sharif@gmail.com)"
@@ -20,7 +20,7 @@ variables:
 targets:
   dev:
     default: true
-    mode: development # prefixes names with dev_<user> and pauses schedules
+    mode: development # prefixes job and pipeline names with dev_<user> and pauses schedules
 
   prod:
     mode: production
